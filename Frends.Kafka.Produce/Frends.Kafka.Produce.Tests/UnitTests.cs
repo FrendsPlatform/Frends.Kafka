@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Avro;
 using Avro.Generic;
 using Confluent.Kafka;

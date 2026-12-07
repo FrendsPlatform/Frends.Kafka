@@ -16,22 +16,6 @@ namespace Frends.Kafka.Consume.Tests;
 public abstract class TestBase
 {
     // Environment is loaded and read only once for all derived test classes.
-    protected static readonly string? BootstrapServers;
-    protected static readonly string? ApiKey;
-    protected static readonly string? ApiKeySecret;
-    protected static readonly string? SchemaRegistryUrl;
-    protected static readonly string? SchemaRegistryApiKey;
-    protected static readonly string? SchemaRegistryApiKeySecret;
-
-    protected readonly string message = $"Hello {DateTime.Now}";
-
-    protected Input input = new();
-    protected Options options = new();
-    protected Sasl sasl = new();
-    protected Socket socket = new();
-    protected Ssl ssl = new();
-    protected SchemaRegistry schemaRegistry = new();
-
     static TestBase()
     {
         DotEnv.Load();
@@ -43,6 +27,32 @@ public abstract class TestBase
         SchemaRegistryApiKeySecret = Environment.GetEnvironmentVariable("ConfluentKafka_SchemaRegistryAPIKeySecret");
     }
 
+    protected static string? BootstrapServers { get; }
+
+    protected static string? ApiKey { get; }
+
+    protected static string? ApiKeySecret { get; }
+
+    protected static string? SchemaRegistryUrl { get; }
+
+    protected static string? SchemaRegistryApiKey { get; }
+
+    protected static string? SchemaRegistryApiKeySecret { get; }
+
+    protected string Message { get; } = $"Hello {DateTime.Now}";
+
+    protected Input Input { get; set; } = new();
+
+    protected Options Options { get; set; } = new();
+
+    protected Sasl Sasl { get; set; } = new();
+
+    protected Socket Socket { get; set; } = new();
+
+    protected Ssl Ssl { get; set; } = new();
+
+    protected SchemaRegistry SchemaRegistry { get; set; } = new();
+
     protected abstract string Topic { get; }
 
     protected abstract bool UseSchemaRegistry { get; }
@@ -50,7 +60,7 @@ public abstract class TestBase
     [SetUp]
     public void Setup()
     {
-        input = new Input()
+        Input = new Input()
         {
             Host = BootstrapServers,
             Topic = Topic,
@@ -60,7 +70,7 @@ public abstract class TestBase
             Partition = -1,
         };
 
-        options = new Options()
+        Options = new Options()
         {
             Acks = Ack.None,
             MaxInFlight = 1000000,
@@ -90,7 +100,7 @@ public abstract class TestBase
             EncodeMessageKey = true,
         };
 
-        schemaRegistry = new SchemaRegistry()
+        SchemaRegistry = new SchemaRegistry()
         {
             UseSchemaRegistry = UseSchemaRegistry,
             BasicAuthCredentialsSource = AuthCredentialsSources.UserInfo,
@@ -103,7 +113,7 @@ public abstract class TestBase
             SslKeystorePassword = null,
         };
 
-        socket = new Socket()
+        Socket = new Socket()
         {
             SocketTimeoutMs = 60000,
             SocketConnectionSetupTimeoutMs = 30000,
@@ -114,7 +124,7 @@ public abstract class TestBase
         };
 
         // SASL is required for cloud tests.
-        sasl = new Sasl()
+        Sasl = new Sasl()
         {
             UseSasl = true,
             SaslMechanism = SaslMechanisms.Plain,
@@ -122,7 +132,7 @@ public abstract class TestBase
             SaslPassword = ApiKeySecret,
         };
 
-        ssl = new Ssl()
+        Ssl = new Ssl()
         {
             UseSsl = false,
             SslEndpointIdentificationAlgorithm = SslEndpointIdentificationAlgorithms.None,
@@ -159,10 +169,10 @@ public abstract class TestBase
         };
 
         if (isBasic)
-            await MessageProducer.ProduceBasic(input, options, producerSocket, sasl, ssl, msgKey, msg, default);
+            await MessageProducer.ProduceBasic(Input, Options, producerSocket, Sasl, Ssl, msgKey, msg, default);
         else
-            await MessageProducer.ProduceAvro(input, options, producerSocket, sasl, ssl, records, schema, msgKey, schemaRegistry, default);
+            await MessageProducer.ProduceAvro(Input, Options, producerSocket, Sasl, Ssl, records, schema, msgKey, SchemaRegistry, default);
     }
 
-    protected Connection Conn() => new() { Socket = socket, Sasl = sasl, Ssl = ssl, SchemaRegistry = schemaRegistry };
+    protected Connection Conn() => new() { Socket = Socket, Sasl = Sasl, Ssl = Ssl, SchemaRegistry = SchemaRegistry };
 }

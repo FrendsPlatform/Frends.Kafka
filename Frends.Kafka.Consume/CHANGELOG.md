@@ -1,6 +1,19 @@
 ﻿# Changelog
 
-## [3.0.0] - 2026-10-27
+## [3.1.0] - 2026-12-07
+### Important
+- Version 3.0.0 has been unlisted from the feed. It changed the Task parameters, but did not include migration data. Use 3.1.0 instead.
+- Updating from 2.x to 3.1.0 currently requires manual parameter changes. See "Breaking changes" under 3.0.0 for each change (old name → new name).
+- This package includes migration data (`migration.json`). In an upcoming version, Frends will apply these parameter changes automatically when you
+  update the Task. Until then the data is not used.
+### Changed
+- Task now targets .NET 8 and .NET 10.
+### Fixed
+- Added migration.json to the package with the 3.0.0 migrations.
+
+
+## [3.0.0] - 2026-10-27 (UNLISTED, use 3.1.0)
+> This version is no longer available in the feed. Use 3.1.0, which includes the automatic migration for these changes.
 ### Changed
 - Task now targets .NET 8.
 - **[Breaking Change]** Socket, SASL, SSL and Schema Registry parameters are now grouped under a single Connection parameter.
