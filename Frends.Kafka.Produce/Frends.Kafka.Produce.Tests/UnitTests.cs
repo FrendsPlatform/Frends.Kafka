@@ -291,7 +291,7 @@ public class UnitTests
     [Test]
     public async Task Kafka_Produce_Empty_Message()
     {
-        input.Message = null;
+        input.Message = new Input().Message;
         var result = await Kafka.Produce(input, BuildConnection(), options, default);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsNotNull(result.Data);
@@ -568,7 +568,7 @@ public class UnitTests
     public void GetProducerConfig()
     {
         var result = Kafka.GetProducerConfig(input, options, socket, sasl, ssl);
-        ClassicAssert.AreEqual(input.Host, result.BootstrapServers);
+        ClassicAssert.AreEqual(input.Host ?? string.Empty, result.BootstrapServers);
         ClassicAssert.AreEqual(SecurityProtocol.SaslSsl, result.SecurityProtocol);
         ClassicAssert.AreEqual(sasl.SaslUsername, result.SaslUsername);
         ClassicAssert.AreEqual(sasl.SaslPassword, result.SaslPassword);

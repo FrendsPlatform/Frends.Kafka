@@ -31,7 +31,8 @@ public class Input
     /// Can be empty.
     /// </summary>
     /// <example>Example message.</example>
-    public string Message { get; set; }
+    [DefaultValue("")]
+    public string Message { get; set; } = string.Empty;
 
     /// <summary>
     /// The partition value.
