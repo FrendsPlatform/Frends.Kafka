@@ -947,12 +947,20 @@ public class TestSchemaRegistry : TestBase
     [Test]
     public async Task Kafka_Consume_Avro_Socket_SocketTimeoutMs()
     {
-        Socket.SocketTimeoutMs = 10;
-        await ProduceTestMessage(isBasic: false, msgKey: null, msg: null, records: records, schema: schema);
+        var parameterLooper = new[] { 10, 60000 };
 
-        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
-        ClassicAssert.IsTrue(result.Success);
-        ClassicAssert.IsTrue(result.Data[0].Value.ToString().Contains("record"));
+        foreach (var item in parameterLooper)
+        {
+            Socket.SocketTimeoutMs = item;
+            await ProduceTestMessage(isBasic: false, msgKey: null, msg: null, records: records, schema: schema);
+
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
+            ClassicAssert.IsTrue(result.Success, $"looper: {item}");
+
+            // A 10 ms socket timeout is below the network latency to the cloud broker, so delivery is not guaranteed.
+            if (item > 10)
+                ClassicAssert.IsTrue(result.Data.Any(x => x.Value.ToString().Contains("record")), $"looper: {item}");
+        }
     }
 
     [Test]
