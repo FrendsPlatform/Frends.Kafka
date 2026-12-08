@@ -27,7 +27,7 @@ public class UnitTests
             Use Host = localhost:9092 and UseSasl = false
     */
 
-    private readonly string message = $"Hello {DateTime.Now}";
+    private readonly string message = $"Hello {DateTime.Now} {Guid.NewGuid()}";
     private readonly string topic = "ProduceBasicTestTopic";
     private readonly string bootstrapServers = Environment.GetEnvironmentVariable("ConfluentKafka_BootstrapServers");
     private readonly string apiKey = Environment.GetEnvironmentVariable("ConfluentKafka_APIKey");
@@ -596,11 +596,26 @@ public class UnitTests
 
     private ConsumeResult<string, string> ConsumeBasic()
     {
-        using var consumer = new ConsumerBuilder<string, string>(GetConsumeConfig()).Build();
+        // Unique group and matching on the expected value keep parallel runs (e.g. net8.0 and net10.0) from stealing each other's messages.
+        var config = GetConsumeConfig();
+        config.GroupId = $"csharp-group-{Guid.NewGuid()}";
+        using var consumer = new ConsumerBuilder<string, string>(config).Build();
         consumer.Subscribe(input.Topic);
-        var cr = consumer.Consume();
-        consumer.Close();
-        return cr;
+        try
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(60);
+            while (DateTime.UtcNow < deadline)
+            {
+                var cr = consumer.Consume(TimeSpan.FromSeconds(5));
+                if (cr?.Message != null && cr.Message.Value == input.Message) return cr;
+            }
+
+            throw new TimeoutException($"Message '{input.Message}' was not found in topic '{input.Topic}'.");
+        }
+        finally
+        {
+            consumer.Close();
+        }
     }
 
     private ConsumeResult<string, GenericRecord> ConsumeAvro()
