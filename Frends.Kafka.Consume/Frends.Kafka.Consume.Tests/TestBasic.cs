@@ -2,13 +2,14 @@ using Confluent.Kafka;
 using Frends.Kafka.Consume.Definitions;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
+using Assert = NUnit.Framework.Assert;
 
 namespace Frends.Kafka.Consume.Tests;
 
 [TestFixture]
 public class TestBasic : TestBase
 {
-    protected override string Topic => "ConsumeBasicTopic";
+    protected override string TopicPrefix => "ConsumeBasicTopic";
 
     protected override bool UseSchemaRegistry => false;
 
@@ -16,7 +17,7 @@ public class TestBasic : TestBase
     public async Task Kafka_Consume_Basic_Test()
     {
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
     }
@@ -25,7 +26,7 @@ public class TestBasic : TestBase
     public void Kafka_Consume_Basic_InvalidTopic()
     {
         Input.Topic = "invalidTopic";
-        var ex = ClassicAssert.Throws<ConsumeException>(() => Kafka.Consume(Input, Conn(), Options, default));
+        var ex = Assert.Throws<ConsumeException>(() => Kafka.Consume(Input, Conn(), Options, CancellationToken.None));
         ClassicAssert.NotNull(ex);
         ClassicAssert.AreEqual("Subscribed topic not available: invalidTopic: Broker: Unknown topic or partition", ex?.Message);
     }
@@ -39,7 +40,7 @@ public class TestBasic : TestBase
         for (int i = 0; i < rndCount; i++)
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.AreEqual(rndCount, result.Data.Count);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
@@ -56,12 +57,12 @@ public class TestBasic : TestBase
         for (int i = 0; i < rndCount + extras; i++)
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.AreEqual(rndCount, result.Data.Count);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
 
-        var result2 = Kafka.Consume(Input, Conn(), Options, default);
+        var result2 = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result2.Success);
         ClassicAssert.AreEqual(extras, result2.Data.Count);
         ClassicAssert.IsTrue(result2.Data.Any(x => x.Value.Contains(Message)));
@@ -76,7 +77,7 @@ public class TestBasic : TestBase
         for (int i = 0; i < rndCount; i++)
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
 
@@ -95,7 +96,7 @@ public class TestBasic : TestBase
         for (int i = 0; i < rndCount; i++)
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.AreEqual(rndCount, result.Data.Count);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
@@ -107,7 +108,7 @@ public class TestBasic : TestBase
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
         Input.SecurityProtocol = SecurityProtocols.SaslSsl;
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
     }
@@ -119,7 +120,7 @@ public class TestBasic : TestBase
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
         Input.SecurityProtocol = SecurityProtocols.Plaintext;
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
     }
 
@@ -130,7 +131,7 @@ public class TestBasic : TestBase
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
         Input.SecurityProtocol = SecurityProtocols.Ssl;
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
     }
 
@@ -144,7 +145,7 @@ public class TestBasic : TestBase
             Input.Partition = item;
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -162,7 +163,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Options.Acks = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
         }
@@ -178,7 +179,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Options.AutoCommitIntervalMs = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
         }
@@ -194,7 +195,7 @@ public class TestBasic : TestBase
             Options.AutoOffsetReset = item;
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             if (item != AutoOffsetResets.Latest)
                 ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
@@ -211,7 +212,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Options.BrokerAddressFamily = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
 
             if (item != BrokerAddressFamilys.V6)
@@ -229,7 +230,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Options.CheckCrcs = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
         }
     }
@@ -243,7 +244,7 @@ public class TestBasic : TestBase
         {
             Options.ConnectionsMaxIdleMs = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
         }
     }
@@ -258,7 +259,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Options.Debug = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -274,7 +275,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Options.EnableAutoCommit = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -290,7 +291,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Options.EnableAutoOffsetStore = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -306,7 +307,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Options.EncodeMessageKey = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -322,7 +323,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Options.FetchErrorBackoffMs = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -334,7 +335,7 @@ public class TestBasic : TestBase
         Options.FetchMaxBytes = 52428800;
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
     }
@@ -345,7 +346,7 @@ public class TestBasic : TestBase
         Options.FetchMaxBytes = 0;
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-        var ex = ClassicAssert.Throws<InvalidOperationException>(() => Kafka.Consume(Input, Conn(), Options, default));
+        var ex = Assert.Throws<InvalidOperationException>(() => Kafka.Consume(Input, Conn(), Options, CancellationToken.None));
         ClassicAssert.AreEqual("`fetch.max.bytes` must be >= `message.max.bytes`", ex?.Message);
     }
 
@@ -356,7 +357,7 @@ public class TestBasic : TestBase
         Options.FetchMaxBytes = 0;
         Options.MessageMaxBytes = 0;
 
-        var ex = ClassicAssert.Throws<ArgumentException>(() => Kafka.Consume(Input, Conn(), Options, default));
+        var ex = Assert.Throws<ArgumentException>(() => Kafka.Consume(Input, Conn(), Options, CancellationToken.None));
         ClassicAssert.AreEqual("Configuration property \"message.max.bytes\" value 0 is outside allowed range 1000..1000000000\n", ex?.Message);
     }
 
@@ -366,7 +367,7 @@ public class TestBasic : TestBase
         Options.MaxInFlight = 1000000;
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
     }
@@ -377,7 +378,7 @@ public class TestBasic : TestBase
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
         Options.MaxInFlight = 0;
 
-        var ex = ClassicAssert.Throws<ArgumentException>(() => Kafka.Consume(Input, Conn(), Options, default));
+        var ex = Assert.Throws<ArgumentException>(() => Kafka.Consume(Input, Conn(), Options, CancellationToken.None));
         ClassicAssert.AreEqual("Configuration property \"max.in.flight.requests.per.connection\" value 0 is outside allowed range 1..1000000\n", ex?.Message);
     }
 
@@ -387,7 +388,7 @@ public class TestBasic : TestBase
         Options.QueuedMaxMessagesKbytes = 65536;
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
     }
@@ -398,7 +399,7 @@ public class TestBasic : TestBase
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
         Options.QueuedMaxMessagesKbytes = 0;
 
-        var ex = ClassicAssert.Throws<ArgumentException>(() => Kafka.Consume(Input, Conn(), Options, default));
+        var ex = Assert.Throws<ArgumentException>(() => Kafka.Consume(Input, Conn(), Options, CancellationToken.None));
         ClassicAssert.AreEqual("Configuration property \"queued.max.messages.kbytes\" value 0 is outside allowed range 1..2097151\n", ex?.Message);
     }
 
@@ -408,7 +409,7 @@ public class TestBasic : TestBase
         Options.QueuedMinMessages = 65536;
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
     }
@@ -419,7 +420,7 @@ public class TestBasic : TestBase
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
         Options.QueuedMinMessages = 0;
 
-        var ex = ClassicAssert.Throws<ArgumentException>(() => Kafka.Consume(Input, Conn(), Options, default));
+        var ex = Assert.Throws<ArgumentException>(() => Kafka.Consume(Input, Conn(), Options, CancellationToken.None));
         ClassicAssert.AreEqual("Configuration property \"queued.min.messages\" value 0 is outside allowed range 1..10000000\n", ex?.Message);
     }
 
@@ -429,7 +430,7 @@ public class TestBasic : TestBase
         Options.FetchMinBytes = 1;
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
     }
@@ -440,7 +441,7 @@ public class TestBasic : TestBase
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
         Options.FetchMinBytes = 0;
 
-        var ex = ClassicAssert.Throws<InvalidOperationException>(() => Kafka.Consume(Input, Conn(), Options, default));
+        var ex = Assert.Throws<InvalidOperationException>(() => Kafka.Consume(Input, Conn(), Options, CancellationToken.None));
         ClassicAssert.AreEqual("Configuration property \"fetch.min.bytes\" value is outside allowed range 1..100000000", ex?.Message);
     }
 
@@ -454,7 +455,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Options.FetchWaitMaxMs = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -467,7 +468,7 @@ public class TestBasic : TestBase
         Options.GroupId = $"no-message-{Guid.NewGuid()}";
         Options.AutoOffsetReset = AutoOffsetResets.Latest;
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.AreEqual(0, result.Data.Count);
     }
@@ -482,7 +483,7 @@ public class TestBasic : TestBase
             Options.GroupId = item;
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
 
             if (item == "csharp-group-1")
@@ -500,7 +501,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Options.GroupInstanceId = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -511,7 +512,7 @@ public class TestBasic : TestBase
     {
         Options.HeartbeatIntervalMs = 3000;
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
     }
 
@@ -520,7 +521,7 @@ public class TestBasic : TestBase
     {
         Options.HeartbeatIntervalMs = 0;
 
-        var ex = ClassicAssert.Throws<ArgumentException>(() => Kafka.Consume(Input, Conn(), Options, default));
+        var ex = Assert.Throws<ArgumentException>(() => Kafka.Consume(Input, Conn(), Options, CancellationToken.None));
         ClassicAssert.AreEqual("Configuration property \"heartbeat.interval.ms\" value 0 is outside allowed range 1..3600000\n", ex?.Message);
     }
 
@@ -534,7 +535,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Options.IsolationLevel = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -545,7 +546,7 @@ public class TestBasic : TestBase
     {
         Options.ReconnectBackoffMaxMs = 10000;
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
     }
 
@@ -554,7 +555,7 @@ public class TestBasic : TestBase
     {
         Options.ReconnectBackoffMaxMs = 0;
 
-        var ex = ClassicAssert.Throws<InvalidOperationException>(() => Kafka.Consume(Input, Conn(), Options, default));
+        var ex = Assert.Throws<InvalidOperationException>(() => Kafka.Consume(Input, Conn(), Options, CancellationToken.None));
         ClassicAssert.AreEqual("`reconnect.backoff.max.ms` must be >= `reconnect.backoff.ms`", ex?.Message);
     }
 
@@ -568,7 +569,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Options.ReconnectBackoffMs = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -580,7 +581,7 @@ public class TestBasic : TestBase
         Sasl.SaslMechanism = SaslMechanisms.Plain;
         await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
     }
@@ -592,7 +593,7 @@ public class TestBasic : TestBase
     {
         Sasl.SaslMechanism = SaslMechanisms.Gssapi;
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
     }
 
@@ -602,7 +603,7 @@ public class TestBasic : TestBase
     {
         Sasl.SaslMechanism = SaslMechanisms.ScramSha512;
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
     }
 
@@ -612,7 +613,7 @@ public class TestBasic : TestBase
     {
         Sasl.SaslMechanism = SaslMechanisms.ScramSha256;
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
     }
 
@@ -622,7 +623,7 @@ public class TestBasic : TestBase
     {
         Sasl.SaslMechanism = SaslMechanisms.OAuthBearer;
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
     }
 
@@ -632,7 +633,7 @@ public class TestBasic : TestBase
     {
         Sasl.SaslUsername = "foo";
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
     }
 
@@ -642,7 +643,7 @@ public class TestBasic : TestBase
     {
         Sasl.SaslPassword = "foo";
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
     }
 
@@ -656,7 +657,7 @@ public class TestBasic : TestBase
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
             Sasl.SaslOauthbearerMethod = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -669,7 +670,7 @@ public class TestBasic : TestBase
         Sasl.SaslOauthbearerMethod = SaslOauthbearerMethods.Oidc;
         Sasl.SaslOauthbearerClientId = "foo";
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
     }
@@ -681,7 +682,7 @@ public class TestBasic : TestBase
         Sasl.SaslOauthbearerMethod = SaslOauthbearerMethods.Oidc;
         Sasl.SaslOauthbearerClientSecret = "foo";
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
     }
@@ -694,7 +695,7 @@ public class TestBasic : TestBase
         Sasl.SaslOauthbearerClientSecret = null;
         Sasl.SaslOauthbearerClientId = null;
 
-        var result = Kafka.Consume(Input, Conn(), Options, default);
+        var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
     }
@@ -710,7 +711,7 @@ public class TestBasic : TestBase
             Sasl.SaslOauthbearerMethod = SaslOauthbearerMethods.Oidc;
             Sasl.SaslOauthbearerTokenEndpointUrl = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -727,7 +728,7 @@ public class TestBasic : TestBase
             Sasl.SaslOauthbearerMethod = SaslOauthbearerMethods.Oidc;
             Sasl.SaslOauthbearerExtensions = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -744,7 +745,7 @@ public class TestBasic : TestBase
             Sasl.SaslOauthbearerMethod = SaslOauthbearerMethods.Oidc;
             Sasl.SaslOauthbearerScope = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -761,7 +762,7 @@ public class TestBasic : TestBase
             Sasl.SaslOauthbearerMethod = SaslOauthbearerMethods.Oidc;
             Sasl.SaslOauthbearerConfig = item;
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success, $"parameterLooper = {item}");
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)), $"parameterLooper = {item}");
         }
@@ -777,7 +778,7 @@ public class TestBasic : TestBase
             Socket.SocketKeepaliveEnable = item;
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success);
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
         }
@@ -793,7 +794,7 @@ public class TestBasic : TestBase
             Socket.SocketNagleDisable = item;
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success);
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
         }
@@ -809,7 +810,7 @@ public class TestBasic : TestBase
             Socket.SocketTimeoutMs = item;
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success);
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
         }
@@ -825,7 +826,7 @@ public class TestBasic : TestBase
             Socket.SocketConnectionSetupTimeoutMs = item;
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success);
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
         }
@@ -841,7 +842,7 @@ public class TestBasic : TestBase
             Socket.SocketMaxFails = item;
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success);
             ClassicAssert.IsTrue(result.Data.Any(x => x.Value.Contains(Message)));
         }
@@ -857,7 +858,7 @@ public class TestBasic : TestBase
             Socket.SocketReceiveBufferBytes = item;
             await ProduceTestMessage(isBasic: true, msgKey: null, msg: Message, records: null, schema: null);
 
-            var result = Kafka.Consume(Input, Conn(), Options, default);
+            var result = Kafka.Consume(Input, Conn(), Options, CancellationToken.None);
             ClassicAssert.IsTrue(result.Success);
 
             // Tiny receive buffers prevent the broker connection from delivering messages.
