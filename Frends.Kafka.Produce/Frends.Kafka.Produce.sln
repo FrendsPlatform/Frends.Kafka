@@ -8,10 +8,8 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{78F7F22E-6E20-4BCE-8362-0C558568B729}"
 	ProjectSection(SolutionItems) = preProject
 		CHANGELOG.md = CHANGELOG.md
-		..\.github\workflows\Produce_build_and_test_on_main.yml = ..\.github\workflows\Produce_build_and_test_on_main.yml
-		..\.github\workflows\Produce_build_and_test_on_push.yml = ..\.github\workflows\Produce_build_and_test_on_push.yml
-		..\.github\workflows\Produce_release.yml = ..\.github\workflows\Produce_release.yml
 		README.md = README.md
+		..\.github\workflows\Produce.yml = ..\.github\workflows\Produce.yml
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Frends.Kafka.Produce.Tests", "Frends.Kafka.Produce.Tests\Frends.Kafka.Produce.Tests.csproj", "{57A63142-3694-4833-AA13-20233A6B57B0}"
