@@ -1,4 +1,4 @@
-﻿using dotenv.net;
+using dotenv.net;
 using NUnit.Framework;
 
 namespace Frends.Kafka.Produce.Tests;
