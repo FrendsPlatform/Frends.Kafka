@@ -1,6 +1,17 @@
 ﻿# Changelog
 
-## [3.0.0] - 2026-10-27
+## [3.1.0] - 2026-12-07
+### Important
+- This package adds migration file (migration.json) for automatic migration. At the time of writing, this Frends feature is not available and will be added in a future Frends release.
+### Changed
+- Task now targets .NET 8 and .NET 10.
+### Fixed
+- Added migration.json to the package with the 3.0.0 migrations.
+
+
+## [3.0.0] - 2026-10-27 (UNLISTED, use 3.1.0)
+> This version has been unlisted from the official NuGet feed and is no longer available for new installations or upgrades.
+> Please use 3.1.0 instead. Existing 3.0.0 installations can remain as they are.
 ### Changed
 - Task now targets .NET 8.
 - **[Breaking Change]** Socket, SASL, SSL and Schema Registry parameters are now grouped under a single Connection parameter.

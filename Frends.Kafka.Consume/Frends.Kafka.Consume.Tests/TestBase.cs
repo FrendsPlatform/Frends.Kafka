@@ -1,3 +1,5 @@
+using Confluent.Kafka;
+using Confluent.Kafka.Admin;
 using dotenv.net;
 using Frends.Kafka.Consume.Definitions;
 using NUnit.Framework;
@@ -16,22 +18,6 @@ namespace Frends.Kafka.Consume.Tests;
 public abstract class TestBase
 {
     // Environment is loaded and read only once for all derived test classes.
-    protected static readonly string? BootstrapServers;
-    protected static readonly string? ApiKey;
-    protected static readonly string? ApiKeySecret;
-    protected static readonly string? SchemaRegistryUrl;
-    protected static readonly string? SchemaRegistryApiKey;
-    protected static readonly string? SchemaRegistryApiKeySecret;
-
-    protected readonly string message = $"Hello {DateTime.Now}";
-
-    protected Input input = new();
-    protected Options options = new();
-    protected Sasl sasl = new();
-    protected Socket socket = new();
-    protected Ssl ssl = new();
-    protected SchemaRegistry schemaRegistry = new();
-
     static TestBase()
     {
         DotEnv.Load();
@@ -43,14 +29,50 @@ public abstract class TestBase
         SchemaRegistryApiKeySecret = Environment.GetEnvironmentVariable("ConfluentKafka_SchemaRegistryAPIKeySecret");
     }
 
-    protected abstract string Topic { get; }
+    protected static string? BootstrapServers { get; }
+
+    protected static string? ApiKey { get; }
+
+    protected static string? ApiKeySecret { get; }
+
+    protected static string? SchemaRegistryUrl { get; }
+
+    protected static string? SchemaRegistryApiKey { get; }
+
+    protected static string? SchemaRegistryApiKeySecret { get; }
+
+    protected string Message { get; } = $"Hello {DateTime.Now}";
+
+    protected Input Input { get; set; } = new();
+
+    protected Options Options { get; set; } = new();
+
+    protected Sasl Sasl { get; set; } = new();
+
+    protected Socket Socket { get; set; } = new();
+
+    protected Ssl Ssl { get; set; } = new();
+
+    protected SchemaRegistry SchemaRegistry { get; set; } = new();
+
+    protected abstract string TopicPrefix { get; }
 
     protected abstract bool UseSchemaRegistry { get; }
 
+    // Every test gets its own topic and consumer group, so tests can't see each other's messages or offsets.
+    protected string Topic { get; private set; } = string.Empty;
+
+    private string GroupId { get; set; } = string.Empty;
+
     [SetUp]
-    public void Setup()
+    public async Task Setup()
     {
-        input = new Input()
+        var id = Guid.NewGuid().ToString("N")[..12];
+        Topic = $"{TopicPrefix}-{id}";
+        GroupId = $"csharp-group-{id}";
+        await CreateTopic(Topic);
+
+        Input = new Input()
         {
             Host = BootstrapServers,
             Topic = Topic,
@@ -60,7 +82,7 @@ public abstract class TestBase
             Partition = -1,
         };
 
-        options = new Options()
+        Options = new Options()
         {
             Acks = Ack.None,
             MaxInFlight = 1000000,
@@ -76,7 +98,7 @@ public abstract class TestBase
             FetchMaxBytes = 52428800,
             FetchMinBytes = 1,
             FetchWaitMaxMs = 500,
-            GroupId = "csharp-group-1",
+            GroupId = GroupId,
             GroupInstanceId = null,
             HeartbeatIntervalMs = 3000,
             IsolationLevel = IsolationLevels.ReadUncommitted,
@@ -90,7 +112,7 @@ public abstract class TestBase
             EncodeMessageKey = true,
         };
 
-        schemaRegistry = new SchemaRegistry()
+        SchemaRegistry = new SchemaRegistry()
         {
             UseSchemaRegistry = UseSchemaRegistry,
             BasicAuthCredentialsSource = AuthCredentialsSources.UserInfo,
@@ -103,7 +125,7 @@ public abstract class TestBase
             SslKeystorePassword = null,
         };
 
-        socket = new Socket()
+        Socket = new Socket()
         {
             SocketTimeoutMs = 60000,
             SocketConnectionSetupTimeoutMs = 30000,
@@ -114,7 +136,7 @@ public abstract class TestBase
         };
 
         // SASL is required for cloud tests.
-        sasl = new Sasl()
+        Sasl = new Sasl()
         {
             UseSasl = true,
             SaslMechanism = SaslMechanisms.Plain,
@@ -122,7 +144,7 @@ public abstract class TestBase
             SaslPassword = ApiKeySecret,
         };
 
-        ssl = new Ssl()
+        Ssl = new Ssl()
         {
             UseSsl = false,
             SslEndpointIdentificationAlgorithm = SslEndpointIdentificationAlgorithms.None,
@@ -145,6 +167,22 @@ public abstract class TestBase
         };
     }
 
+    [TearDown]
+    public async Task TearDown()
+    {
+        try
+        {
+            using var admin = new AdminClientBuilder(AdminConfig()).Build();
+            await admin.DeleteTopicsAsync(
+                [Topic],
+                new DeleteTopicsOptions { RequestTimeout = TimeSpan.FromSeconds(30) });
+        }
+        catch (Exception)
+        {
+            // Best-effort cleanup.
+        }
+    }
+
     protected async Task ProduceTestMessage(bool isBasic, string? msgKey, string? msg, string? records, string? schema)
     {
         // Producer must not use the socket settings under test, otherwise broken values (e.g. 1 byte receive buffer) make ProduceAsync wait for minutes.
@@ -159,10 +197,62 @@ public abstract class TestBase
         };
 
         if (isBasic)
-            await MessageProducer.ProduceBasic(input, options, producerSocket, sasl, ssl, msgKey, msg, default);
+        {
+            await MessageProducer.ProduceBasic(
+                Input,
+                Options,
+                producerSocket,
+                Sasl,
+                Ssl,
+                msgKey,
+                msg,
+                CancellationToken.None);
+        }
         else
-            await MessageProducer.ProduceAvro(input, options, producerSocket, sasl, ssl, records, schema, msgKey, schemaRegistry, default);
+        {
+            await MessageProducer.ProduceAvro(
+                Input,
+                Options,
+                producerSocket,
+                Sasl,
+                Ssl,
+                records,
+                schema,
+                msgKey,
+                SchemaRegistry,
+                CancellationToken.None);
+        }
     }
 
-    protected Connection Conn() => new() { Socket = socket, Sasl = sasl, Ssl = ssl, SchemaRegistry = schemaRegistry };
+    protected Connection Conn() => new()
+    {
+        Socket = Socket,
+        Sasl = Sasl,
+        Ssl = Ssl,
+        SchemaRegistry = SchemaRegistry,
+    };
+
+    private static AdminClientConfig AdminConfig() => new()
+    {
+        BootstrapServers = BootstrapServers,
+        SecurityProtocol = SecurityProtocol.SaslSsl,
+        SaslMechanism = SaslMechanism.Plain,
+        SaslUsername = ApiKey,
+        SaslPassword = ApiKeySecret,
+    };
+
+    private static async Task CreateTopic(string name)
+    {
+        using var admin = new AdminClientBuilder(AdminConfig()).Build();
+        await admin.CreateTopicsAsync(
+            [
+                new TopicSpecification
+                {
+                    Name = name,
+                    NumPartitions = 3,
+                    ReplicationFactor = -1,
+                }
+            ],
+            new CreateTopicsOptions { RequestTimeout = TimeSpan.FromSeconds(60) });
+    }
 }

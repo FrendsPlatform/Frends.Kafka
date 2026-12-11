@@ -1,4 +1,4 @@
-﻿namespace Frends.Kafka.Produce.Definitions;
+namespace Frends.Kafka.Produce.Definitions;
 
 /// <summary>
 /// SecurityProtocols options.

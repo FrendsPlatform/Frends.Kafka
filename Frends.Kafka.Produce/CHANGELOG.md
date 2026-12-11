@@ -1,5 +1,18 @@
 # Changelog
-## [3.0.0] - 2026-10-27
+
+## [3.1.0] - 2026-12-07
+### Important
+- This package adds migration file (migration.json) for automatic migration. At the time of writing, this Frends feature is not available and will be added in a future Frends release.
+### Changed
+- Task now targets .NET 8 and .NET 10.
+- Confluent.Kafka updated from 2.4.0 to 2.16.0 (also Confluent.SchemaRegistry and Confluent.SchemaRegistry.Serdes.Avro). This aligns the bundled librdkafka (OpenSSL 3.5) with the Consume Task, enabling TLS with post-quantum key exchange when the broker and OS support it.
+- Microsoft.Extensions.Configuration and Microsoft.Extensions.Configuration.Ini updated to 10.0.15, Newtonsoft.Json to 13.0.4.
+### Fixed
+- migration.json now contains the full 3.0.0 migrations.
+
+## [3.0.0] - 2026-10-27 (UNLISTED, use 3.1.0)
+> This version has been unlisted from the official NuGet feed and is no longer available for new installations or upgrades.
+> Please use 3.1.0 instead. Existing 3.0.0 installations can remain as they are.
 ### Changed
 - **[Breaking Change]** Socket, Sasl, Ssl and SchemaRegistry parameters are now properties of the new Connection parameter. The Task now has the parameters Input, Connection and Options.
 - Task now targets .NET 8.
