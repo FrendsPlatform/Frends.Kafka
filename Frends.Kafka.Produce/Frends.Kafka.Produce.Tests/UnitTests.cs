@@ -639,11 +639,26 @@ public class UnitTests
             var startingOffsets = topicPartitions.Select(topicPartition =>
                 new TopicPartitionOffset(
                     topicPartition,
-                    basicConsumer.QueryWatermarkOffsets(topicPartition, TimeSpan.FromSeconds(10)).High));
+                    QueryHighWatermark(basicConsumer, topicPartition)));
             basicConsumer.Assign(startingOffsets);
         }
 
         return Guid.NewGuid().ToString("N");
+    }
+
+    private long QueryHighWatermark(IConsumer<string, string> consumer, TopicPartition topicPartition)
+    {
+        const int maxAttempts = 3;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return consumer.QueryWatermarkOffsets(topicPartition, TimeSpan.FromSeconds(30)).High;
+            }
+            catch (KafkaException ex) when (ex.Error.Code == ErrorCode.Local_TimedOut && attempt < maxAttempts)
+            {
+            }
+        }
     }
 
     private ConsumeResult<string, string> ConsumeBasic(string correlationId)
