@@ -8,8 +8,6 @@
 - Confluent.Kafka updated from 2.4.0 to 2.16.0 (also Confluent.SchemaRegistry and Confluent.SchemaRegistry.Serdes.Avro). This aligns the bundled librdkafka (OpenSSL 3.5) with the Consume Task, enabling TLS with post-quantum key exchange when the broker and OS support it.
 - Microsoft.Extensions.Configuration and Microsoft.Extensions.Configuration.Ini updated to 10.0.15, Newtonsoft.Json to 13.0.4.
 - An unset `Input.Message` now defaults to an empty string instead of null.
-### Fixed
-- migration.json now contains the full 3.0.0 migrations.
 
 ## [3.0.0] - 2026-10-27 (UNLISTED, use 3.1.0)
 > This version has been unlisted from the official NuGet feed and is no longer available for new installations or upgrades.
