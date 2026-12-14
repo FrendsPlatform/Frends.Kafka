@@ -1,3 +1,5 @@
+using System.Net.Http.Headers;
+using System.Text;
 using Confluent.Kafka;
 using Confluent.Kafka.Admin;
 using dotenv.net;
@@ -170,6 +172,28 @@ public abstract class TestBase
     [TearDown]
     public async Task TearDown()
     {
+        if (UseSchemaRegistry)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(SchemaRegistryUrl))
+                {
+                    using var client = new HttpClient();
+                    var credentials = Convert.ToBase64String(
+                        Encoding.UTF8.GetBytes($"{SchemaRegistryApiKey}:{SchemaRegistryApiKeySecret}"));
+                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", credentials);
+
+                    var subject = Uri.EscapeDataString($"{Topic}-value");
+                    using var response = await client.DeleteAsync($"{SchemaRegistryUrl.TrimEnd('/')}/subjects/{subject}?permanent=true");
+                    response.EnsureSuccessStatusCode();
+                }
+            }
+            catch (Exception)
+            {
+                // Best-effort cleanup.
+            }
+        }
+
         try
         {
             using var admin = new AdminClientBuilder(AdminConfig()).Build();
