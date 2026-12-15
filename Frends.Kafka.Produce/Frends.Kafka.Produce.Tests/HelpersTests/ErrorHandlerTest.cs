@@ -8,9 +8,9 @@ internal class ErrorHandlerTest : TestBase
     private const string CustomErrorMessage = "CustomErrorMessage";
 
     [Test]
-    public void Should_Throw_Error_When_ThrowErrorOnFailure_Is_True()
+    public async Task Should_Throw_Error_When_ThrowErrorOnFailure_Is_True()
     {
-        var ex = Assert.CatchAsync<Exception>(async () =>
+        var ex = await Assert.CatchAsync<Exception>(async () =>
             await Kafka.Produce(DefaultInput(), DefaultConnection(), DefaultOptions(), CancellationToken.None));
         Assert.That(ex, Is.Not.Null);
     }
@@ -26,11 +26,11 @@ internal class ErrorHandlerTest : TestBase
     }
 
     [Test]
-    public void Should_Use_Custom_ErrorMessageOnFailure()
+    public async Task Should_Use_Custom_ErrorMessageOnFailure()
     {
         var options = DefaultOptions();
         options.ErrorMessageOnFailure = CustomErrorMessage;
-        var ex = Assert.ThrowsAsync<Exception>(async () =>
+        var ex = await Assert.ThrowsAsync<Exception>(async () =>
             await Kafka.Produce(DefaultInput(), DefaultConnection(), options, CancellationToken.None));
         Assert.That(ex, Is.Not.Null);
         Assert.That(ex.Message, Contains.Substring(CustomErrorMessage));

@@ -1,4 +1,4 @@
-﻿using dotenv.net;
+using dotenv.net;
 using NUnit.Framework;
 
 namespace Frends.Kafka.Produce.Tests;
@@ -14,6 +14,6 @@ public class TestConfig
         string projDir = Directory.GetParent(root).Parent.Parent.FullName;
         DotEnv.Load(
             options: new DotEnvOptions(
-                envFilePaths: new[] { $"{projDir}{Path.DirectorySeparatorChar}.env.local" }));
+                envFilePaths: [$"{projDir}{Path.DirectorySeparatorChar}.env"]));
     }
 }

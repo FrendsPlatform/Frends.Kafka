@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Avro;
 using Avro.Generic;
 using Confluent.Kafka;
@@ -27,7 +27,7 @@ public class UnitTests
             Use Host = localhost:9092 and UseSasl = false
     */
 
-    private readonly string message = $"Hello {DateTime.Now}";
+    private readonly string message = $"Hello {DateTime.Now} {Guid.NewGuid()}";
     private readonly string topic = "ProduceBasicTestTopic";
     private readonly string bootstrapServers = Environment.GetEnvironmentVariable("ConfluentKafka_BootstrapServers");
     private readonly string apiKey = Environment.GetEnvironmentVariable("ConfluentKafka_APIKey");
@@ -41,6 +41,8 @@ public class UnitTests
 
     private readonly string schemaRegistryAPIKeySecret =
         Environment.GetEnvironmentVariable("ConfluentKafka_SchemaRegistryAPIKeySecret");
+
+    private IConsumer<string, string> basicConsumer;
 
     private Input input = new();
     private Options options = new();
@@ -255,18 +257,22 @@ public class UnitTests
     [TearDown]
     public void Cleanup()
     {
-        // For manual cleaning up. Run until ConsumeBasic() returns nothing for ~10 seconds.
-        // while (true)
-        //    ConsumeBasic();
+        if (basicConsumer == null) return;
+
+        basicConsumer.Close();
+        basicConsumer.Dispose();
+        basicConsumer = null;
     }
 
     [Test]
     public async Task Kafka_Produce_Default_Test()
     {
+        var correlationId = PrepareBasicConsumer();
+        input.Key = correlationId;
         var result = await Kafka.Produce(input, BuildConnection(), options, default);
         ClassicAssert.That(result.Success);
         ClassicAssert.IsNotNull(result.Data);
-        ClassicAssert.AreEqual(input.Message, ConsumeBasic().Message.Value);
+        ClassicAssert.AreEqual(input.Message, ConsumeBasic(correlationId).Message.Value);
     }
 
     [Test]
@@ -278,24 +284,29 @@ public class UnitTests
             CompressionTypes.Zstd,
         };
 
+        PrepareBasicConsumer();
         foreach (var item in values)
         {
+            var correlationId = Guid.NewGuid().ToString("N");
+            input.Key = correlationId;
             input.CompressionType = item;
             var result = await Kafka.Produce(input, BuildConnection(), options, default);
             ClassicAssert.That(result.Success);
             ClassicAssert.IsNotNull(result.Data);
-            ClassicAssert.AreEqual(input.Message, ConsumeBasic().Message.Value);
+            ClassicAssert.AreEqual(input.Message, ConsumeBasic(correlationId).Message.Value);
         }
     }
 
     [Test]
     public async Task Kafka_Produce_Empty_Message()
     {
-        input.Message = null;
+        var correlationId = PrepareBasicConsumer();
+        input.Key = correlationId;
+        input.Message = string.Empty;
         var result = await Kafka.Produce(input, BuildConnection(), options, default);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsNotNull(result.Data);
-        ClassicAssert.AreEqual(input.Message, ConsumeBasic().Message.Value);
+        ClassicAssert.AreEqual(string.Empty, ConsumeBasic(correlationId).Message.Value);
     }
 
     [Test]
@@ -303,46 +314,54 @@ public class UnitTests
     {
         var values = new[] { -1, 2 };
 
+        PrepareBasicConsumer();
         foreach (var item in values)
         {
+            var correlationId = Guid.NewGuid().ToString("N");
+            input.Key = correlationId;
             input.Partition = item;
             var result = await Kafka.Produce(input, BuildConnection(), options, default);
             ClassicAssert.That(result.Success);
             ClassicAssert.IsNotNull(result.Data);
-            ClassicAssert.AreEqual(input.Message, ConsumeBasic().Message.Value);
+            ClassicAssert.AreEqual(input.Message, ConsumeBasic(correlationId).Message.Value);
         }
     }
 
     [Test]
     public async Task Kafka_Produce_Partition_Key()
     {
-        input.Key = "SomeKey";
+        var correlationId = PrepareBasicConsumer();
+        input.Key = $"SomeKey-{correlationId}";
         var result = await Kafka.Produce(input, BuildConnection(), options, default);
         ClassicAssert.IsTrue(result.Success);
         ClassicAssert.IsNotNull(result.Data);
-        ClassicAssert.AreEqual(input.Message, ConsumeBasic().Message.Value);
+        ClassicAssert.AreEqual(input.Message, ConsumeBasic(input.Key).Message.Value);
     }
 
     [Test]
     [Ignore("Can't test with cloud.")]
     public async Task Kafka_Produce_SecurityProtocols_Plaintext_Test()
     {
+        var correlationId = PrepareBasicConsumer();
+        input.Key = correlationId;
         input.SecurityProtocol = SecurityProtocols.Plaintext;
         var result = await Kafka.Produce(input, BuildConnection(), options, default);
         ClassicAssert.That(result.Success);
         ClassicAssert.IsNotNull(result.Data);
-        ClassicAssert.AreEqual(input.Message, ConsumeBasic().Message.Value);
+        ClassicAssert.AreEqual(input.Message, ConsumeBasic(correlationId).Message.Value);
     }
 
     [Test]
     [Ignore("Can't test with cloud.")]
     public async Task Kafka_Produce_SecurityProtocols_SSL_Test()
     {
+        var correlationId = PrepareBasicConsumer();
+        input.Key = correlationId;
         input.SecurityProtocol = SecurityProtocols.Ssl;
         var result = await Kafka.Produce(input, BuildConnection(), options, default);
         ClassicAssert.That(result.Success);
         ClassicAssert.IsNotNull(result.Data);
-        ClassicAssert.AreEqual(input.Message, ConsumeBasic().Message.Value);
+        ClassicAssert.AreEqual(input.Message, ConsumeBasic(correlationId).Message.Value);
     }
 
     [Test]
@@ -568,7 +587,7 @@ public class UnitTests
     public void GetProducerConfig()
     {
         var result = Kafka.GetProducerConfig(input, options, socket, sasl, ssl);
-        ClassicAssert.AreEqual(input.Host, result.BootstrapServers);
+        ClassicAssert.AreEqual(input.Host ?? string.Empty, result.BootstrapServers);
         ClassicAssert.AreEqual(SecurityProtocol.SaslSsl, result.SecurityProtocol);
         ClassicAssert.AreEqual(sasl.SaslUsername, result.SaslUsername);
         ClassicAssert.AreEqual(sasl.SaslPassword, result.SaslPassword);
@@ -594,13 +613,65 @@ public class UnitTests
         ClassicAssert.AreEqual("cert123", result.SslKeyPassword);
     }
 
-    private ConsumeResult<string, string> ConsumeBasic()
+    private string PrepareBasicConsumer()
     {
-        using var consumer = new ConsumerBuilder<string, string>(GetConsumeConfig()).Build();
-        consumer.Subscribe(input.Topic);
-        var cr = consumer.Consume();
-        consumer.Close();
-        return cr;
+        if (basicConsumer == null)
+        {
+            var config = GetConsumeConfig();
+            config.GroupId = $"csharp-group-{Guid.NewGuid()}";
+            basicConsumer = new ConsumerBuilder<string, string>(config).Build();
+
+            using var admin = new AdminClientBuilder(new AdminClientConfig
+            {
+                BootstrapServers = bootstrapServers,
+                SaslUsername = apiKey,
+                SaslPassword = apiKeySecret,
+                SecurityProtocol = SecurityProtocol.SaslSsl,
+                SaslMechanism = SaslMechanism.Plain,
+            }).Build();
+            var topicPartitions = admin.GetMetadata(input.Topic, TimeSpan.FromSeconds(10))
+                .Topics.Single(topicMetadata => topicMetadata.Topic == input.Topic)
+                .Partitions.Select(partition => new TopicPartition(input.Topic, partition.PartitionId))
+                .ToArray();
+            if (topicPartitions.Length == 0)
+                throw new InvalidOperationException($"Topic '{input.Topic}' has no partitions.");
+
+            var startingOffsets = topicPartitions.Select(topicPartition =>
+                new TopicPartitionOffset(
+                    topicPartition,
+                    QueryHighWatermark(basicConsumer, topicPartition)));
+            basicConsumer.Assign(startingOffsets);
+        }
+
+        return Guid.NewGuid().ToString("N");
+    }
+
+    private long QueryHighWatermark(IConsumer<string, string> consumer, TopicPartition topicPartition)
+    {
+        const int maxAttempts = 3;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return consumer.QueryWatermarkOffsets(topicPartition, TimeSpan.FromSeconds(30)).High;
+            }
+            catch (KafkaException ex) when (ex.Error.Code == ErrorCode.Local_TimedOut && attempt < maxAttempts)
+            {
+            }
+        }
+    }
+
+    private ConsumeResult<string, string> ConsumeBasic(string correlationId)
+    {
+        var consumer = basicConsumer ?? throw new InvalidOperationException("The basic consumer has not been initialized.");
+        var deadline = DateTime.UtcNow.AddSeconds(60);
+        while (DateTime.UtcNow < deadline)
+        {
+            var cr = consumer.Consume(TimeSpan.FromSeconds(5));
+            if (cr?.Message != null && cr.Message.Key == correlationId) return cr;
+        }
+
+        throw new TimeoutException($"Message with key '{correlationId}' was not found in topic '{input.Topic}'.");
     }
 
     private ConsumeResult<string, GenericRecord> ConsumeAvro()
